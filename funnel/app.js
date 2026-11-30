@@ -321,6 +321,8 @@ function paint() {
   });
   actions.hidden = view === 'saving' || view === 'thanks';
   changeBtn.hidden = !inFlow || view === 'saving' || view === 'thanks';
+  document.body.classList.toggle('is-flow', view !== 'hero');
+  document.body.classList.toggle('is-contact', view === 'contact');
   document.getElementById('wizard').setAttribute('aria-busy', view === 'saving' ? 'true' : 'false');
   paintCopy();
   syncRadios();
@@ -563,9 +565,12 @@ changeBtn.addEventListener('click', function () {
   navigate('hero');
 });
 
-document.getElementById('back').addEventListener('click', function () {
+function goBack() {
   if (stack.length > 1) history.back();
-});
+}
+
+document.getElementById('back').addEventListener('click', goBack);
+document.getElementById('flow-back').addEventListener('click', goBack);
 
 continueBtn.addEventListener('click', onContinue);
 

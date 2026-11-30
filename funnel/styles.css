@@ -339,6 +339,8 @@ h1, h2 { text-wrap: balance; }
 }
 
 /* Wizard */
+.flow-bar { display: contents; }
+.flow-logo, .flow-back { display: none; }
 .wizard { padding: 24px 0 32px; }
 .progress { margin-bottom: 24px; }
 .progress__list { display: flex; }
@@ -639,14 +641,183 @@ h1, h2 { text-wrap: balance; }
   .logo-plate { padding: 6px 10px; }
   .logo-plate img { height: 32px; }
 }
+/* Phones: each funnel step fills the screen. Desktop rules above stay as they are. */
 @media (max-width: 899px) {
-  html { scroll-padding-top: 160px; scroll-padding-bottom: 24px; }
-  .wizard { padding-bottom: 8px; }
-  .actions {
-    position: static;
-    margin-top: 24px;
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
+  body.is-flow {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
+  body.is-flow .site-header,
+  body.is-flow .site-footer,
+  body.is-flow .docket,
+  body.is-flow .hero,
+  body.is-flow .noscript {
+    display: none !important;
+  }
+  body.is-flow main {
+    height: 100%;
+  }
+  body.is-flow .wizard {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+  body.is-flow .wizard > .wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    padding: 8px 12px 0;
+  }
+  body.is-flow .flow-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    min-height: 40px;
+    margin-bottom: 4px;
+  }
+  body.is-flow .flow-logo {
+    display: inline-flex;
+    padding: 3px 6px;
+    border-radius: 8px;
+    flex: none;
+  }
+  body.is-flow .flow-logo img { height: 22px; width: auto; }
+  body.is-flow .flow-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--navy);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    flex: none;
+  }
+  body.is-flow .progress {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+  body.is-flow .progress__n {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  body.is-flow .progress__list button {
+    min-height: 32px;
+    padding: 0;
+    gap: 0;
+  }
+  body.is-flow .progress__list li:not(:last-child)::after {
+    margin: 0 3px;
+    min-width: 6px;
+  }
+  body.is-flow .wizard__grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    gap: 0;
+  }
+  body.is-flow .wizard__main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  body.is-flow .change-machine {
+    min-height: 28px;
+    margin: 0 0 2px;
+    font-size: 13px;
+  }
+  body.is-flow .view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  body.is-flow .view h2 {
+    font-size: 22px;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    margin-bottom: 2px;
+  }
+  body.is-flow .step__kicker { display: none; }
+  body.is-flow .step__lead {
+    font-size: 13px;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  body.is-flow .tiles { gap: 6px; align-content: start; }
+  body.is-flow .tiles--pair,
+  body.is-flow #location-group { grid-template-columns: 1fr 1fr; }
+  body.is-flow #project-group { grid-template-columns: 1fr; }
+  body.is-flow .tile {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 14px;
+    border-radius: 10px;
+    gap: 8px;
+  }
+  body.is-flow .tile__hint {
+    font-size: 12px;
+    line-height: 1.25;
+    margin-top: 2px;
+  }
+  body.is-flow .tick { width: 14px; height: 14px; }
+  body.is-flow .actions #back { display: none; }
+  body.is-flow .actions {
+    position: sticky;
+    bottom: 0;
+    flex: none;
+    margin-top: 8px;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    background: var(--sky);
+    z-index: 5;
+  }
+  body.is-flow .actions .btn--primary {
+    width: 100%;
+    min-height: 44px;
+    margin-left: 0;
+  }
+  body.is-flow .field { margin-bottom: 8px; }
+  body.is-flow .field label { margin-bottom: 2px; font-size: 13px; }
+  body.is-flow .field input {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 16px;
+  }
+  body.is-flow .hint,
+  body.is-flow .field-error { margin-top: 2px; font-size: 12px; }
+  body.is-flow.is-contact #view-contact {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.is-flow .summary { margin: 4px 0 8px; }
+  body.is-flow .summary div { padding: 4px 0; }
+  body.is-flow .thanks__mail { margin-bottom: 8px; font-size: 14px; }
+  body.is-flow .thanks__actions {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    background: var(--sky);
+  }
+  body.is-flow .thanks__actions .btn { min-height: 44px; }
+  body.is-flow #view-saving { padding-top: 8px; }
 }
 .actions .btn--primary { margin-left: auto; white-space: nowrap; }
 
