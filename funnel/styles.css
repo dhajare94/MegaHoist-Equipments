@@ -673,7 +673,7 @@ h1, h2 { text-wrap: balance; }
     min-height: 0;
     width: 100%;
     height: 100%;
-    padding: 8px 12px 0;
+    padding: 8px 16px 0;
   }
   body.is-flow .flow-bar {
     display: flex;
@@ -751,33 +751,62 @@ h1, h2 { text-wrap: balance; }
   }
   body.is-flow .view h2 {
     font-size: 22px;
-    line-height: 1.12;
+    line-height: 1.15;
     letter-spacing: -0.02em;
-    margin-bottom: 2px;
+    margin: 0 0 4px;
   }
   body.is-flow .step__kicker { display: none; }
   body.is-flow .step__lead {
     font-size: 13px;
     line-height: 1.3;
-    margin-bottom: 8px;
+    margin: 0 0 12px;
   }
-  body.is-flow .tiles { gap: 6px; align-content: start; }
+  body.is-flow .tiles,
   body.is-flow .tiles--pair,
-  body.is-flow #location-group { grid-template-columns: 1fr 1fr; }
-  body.is-flow #project-group { grid-template-columns: 1fr; }
-  body.is-flow .tile {
-    min-height: 44px;
-    padding: 8px 10px;
-    font-size: 14px;
-    border-radius: 10px;
+  body.is-flow #location-group,
+  body.is-flow #project-group {
+    grid-template-columns: 1fr;
     gap: 8px;
+    align-content: start;
   }
-  body.is-flow .tile__hint {
-    font-size: 12px;
-    line-height: 1.25;
-    margin-top: 2px;
+  body.is-flow .tile {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 15px;
+    line-height: 1.2;
+    text-align: left;
+    gap: 10px;
   }
-  body.is-flow .tick { width: 14px; height: 14px; }
+  body.is-flow .tile > span:not(.tick) {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  body.is-flow .tile__name {
+    display: block;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.is-flow .tile__hint,
+  body.is-flow .tile__thumb { display: none; }
+  body.is-flow .tick {
+    order: -1;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
   body.is-flow .actions #back { display: none; }
   body.is-flow .actions {
     position: sticky;
