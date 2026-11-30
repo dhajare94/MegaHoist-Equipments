@@ -13,16 +13,31 @@ const MACHINE_LABEL = {
   hoist: 'Material hoist'
 };
 
-const DETAIL_LEAD = {
-  cuplock: 'Height or floors, the area, and how long you need the scaffold.',
-  rsp: 'Height, how many cradles, the facade task, and duration.',
-  hoist: 'Floors to serve, the load, and how long you need the hoist.'
+const PROJECT_COPY = {
+  cuplock: {
+    title: 'What is the scaffold for',
+    lead: 'A new building, or facade work on one already up.',
+    newHint: 'The scaffold goes up with the building',
+    facadeHint: 'The scaffold is for the outside'
+  },
+  rsp: {
+    title: 'What is the cradle for',
+    lead: 'A new building, or facade work on one already up.',
+    newHint: 'The cradle is for a building still going up',
+    facadeHint: 'Painting, glazing, cleaning or repair'
+  },
+  hoist: {
+    title: 'What is the hoist for',
+    lead: 'A new building, or facade work on one already up.',
+    newHint: 'The hoist is for a building still going up',
+    facadeHint: 'The hoist is for work on the outside'
+  }
 };
 
-const DETAIL_TITLE = {
-  cuplock: 'About the scaffold',
-  rsp: 'About the cradle',
-  hoist: 'About the hoist'
+const FLOOR_COPY = {
+  cuplock: ['How many floors', 'The building the scaffold will stand on.'],
+  rsp: ['How many floors', 'The building the cradle will run on.'],
+  hoist: ['How many floors should it serve', 'Floors the hoist has to reach.']
 };
 
 const state = {
@@ -41,6 +56,7 @@ const form = document.getElementById('quote-form');
 const continueBtn = document.getElementById('continue');
 const continueLabel = document.getElementById('continue-label');
 const actions = document.getElementById('actions');
+const changeBtn = document.getElementById('change-machine');
 const live = document.getElementById('live');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -53,15 +69,41 @@ function pause(ms) {
   return new Promise(function (resolve) { setTimeout(resolve, ms); });
 }
 
+function flow(machine) {
+  const head = [
+    { id: 'location', label: 'Location' },
+    { id: 'project', label: 'Work' }
+  ];
+  const tail = [{ id: 'contact', label: 'Contact' }];
+  if (machine === 'cuplock') {
+    return head.concat([{ id: 'floors', label: 'Floors' }, { id: 'duration', label: 'Time' }], tail);
+  }
+  if (machine === 'rsp') {
+    return head.concat([
+      { id: 'floors', label: 'Floors' },
+      { id: 'task', label: 'Task' },
+      { id: 'platforms', label: 'Platforms' }
+    ], tail);
+  }
+  if (machine === 'hoist') {
+    return head.concat([
+      { id: 'floors', label: 'Floors' },
+      { id: 'load', label: 'Load' },
+      { id: 'duration', label: 'Time' }
+    ], tail);
+  }
+  return head.concat(tail);
+}
+
+function answersFor(machine) {
+  return (machine && state.answers[machine]) || {};
+}
+
 function groupValue(group) {
   const kind = group.dataset.kind;
   if (kind === 'location') return state.location;
   if (kind === 'project') return state.projectType;
-  if (kind === 'machine') return state.machine;
-  if (kind === 'detail') {
-    const bag = state.answers[group.dataset.machine] || {};
-    return bag[group.dataset.key] || '';
-  }
+  if (kind === 'detail') return answersFor(state.machine)[group.dataset.key] || '';
   return '';
 }
 
@@ -69,9 +111,8 @@ function setGroupValue(group, value) {
   const kind = group.dataset.kind;
   if (kind === 'location') state.location = value;
   else if (kind === 'project') state.projectType = value;
-  else if (kind === 'machine') state.machine = value;
-  else if (kind === 'detail') {
-    state.answers[group.dataset.machine][group.dataset.key] = value;
+  else if (kind === 'detail' && state.machine) {
+    state.answers[state.machine][group.dataset.key] = value;
   }
 }
 
@@ -91,57 +132,36 @@ function syncRadios() {
   });
 }
 
-function detailsComplete(machine) {
-  if (!machine) return false;
-  const groups = document.querySelectorAll('#detail-block [data-kind="detail"][data-machine="' + machine + '"]');
-  if (!groups.length) return false;
-  return Array.prototype.every.call(groups, function (group) {
-    return !!state.answers[machine][group.dataset.key];
-  });
+function detailLabel(machine, key) {
+  if (key === 'floors') return machine === 'hoist' ? 'Floors to serve' : 'Building floors';
+  if (key === 'duration') return 'Duration';
+  if (key === 'task') return 'Facade work';
+  if (key === 'platforms') return 'Platforms';
+  if (key === 'load') return 'Load';
+  return '';
 }
 
 function machineDetails(machine) {
-  if (!machine) return '';
-  const groups = document.querySelectorAll('#detail-block [data-kind="detail"][data-machine="' + machine + '"]');
+  const answers = answersFor(machine);
   const parts = [];
-  groups.forEach(function (group) {
-    const value = state.answers[machine][group.dataset.key];
-    if (!value) return;
-    const labelId = group.getAttribute('aria-labelledby');
-    const labelEl = labelId && document.getElementById(labelId);
-    const label = labelEl ? labelEl.textContent.trim() : group.dataset.key;
-    parts.push(label + ': ' + value);
+  flow(machine).forEach(function (step) {
+    const label = detailLabel(machine, step.id);
+    if (label && answers[step.id]) parts.push(label + ': ' + answers[step.id]);
   });
   return parts.length ? parts.join('. ') + '.' : '';
 }
 
 function canContinue() {
+  const answers = answersFor(state.machine);
   if (view === 'location') return !!state.location;
-  if (view === 'project') {
-    if (!state.projectType) return false;
-    if (state.machine) return detailsComplete(state.machine);
-    return true;
-  }
-  if (view === 'machine') return !!state.machine;
-  if (view === 'details') return detailsComplete(state.machine);
+  if (view === 'project') return !!state.projectType;
+  if (view === 'floors') return !!answers.floors;
+  if (view === 'duration') return !!answers.duration;
+  if (view === 'task') return !!answers.task;
+  if (view === 'platforms') return !!answers.platforms;
+  if (view === 'load') return !!answers.load;
   if (view === 'contact') return true;
   return false;
-}
-
-function placeDetails() {
-  const block = document.getElementById('detail-block');
-  let slot = document.getElementById('detail-park');
-  if (view === 'project' && state.machine) slot = document.getElementById('project-slot');
-  else if (view === 'details') slot = document.getElementById('details-slot');
-  if (block.parentElement !== slot) slot.appendChild(block);
-  const show = slot.id !== 'detail-park';
-  block.hidden = !show;
-  block.querySelectorAll('fieldset[data-machine]').forEach(function (field) {
-    field.hidden = field.dataset.machine !== state.machine;
-  });
-  const title = document.getElementById('detail-title');
-  title.textContent = DETAIL_TITLE[state.machine] || 'A few details';
-  title.hidden = view === 'details';
 }
 
 function setDocket(name, value) {
@@ -163,66 +183,96 @@ function paintDocket() {
 }
 
 function paintProgress() {
-  const indexOf = { location: 0, project: 1, machine: 2, details: 2, contact: 3, saving: 3, thanks: 4 };
-  const idx = indexOf[view];
-  const items = document.querySelectorAll('.progress__list li');
-  items.forEach(function (li, i) {
-    const done = view === 'thanks' ? true : i < idx;
-    const current = view !== 'thanks' && i === idx;
+  const steps = flow(state.machine);
+  const list = document.getElementById('progress-list');
+  const currentIndex = steps.findIndex(function (step) { return step.id === view; });
+  const onThanks = view === 'thanks';
+  const savingIndex = view === 'saving' ? steps.length - 1 : currentIndex;
+  list.replaceChildren();
+  steps.forEach(function (step, i) {
+    const li = document.createElement('li');
+    const done = onThanks || (savingIndex > -1 && i < savingIndex);
+    const current = !onThanks && i === savingIndex;
     li.classList.toggle('is-done', done);
     li.classList.toggle('is-current', current);
     if (current) li.setAttribute('aria-current', 'step');
-    else li.removeAttribute('aria-current');
-    const btn = li.querySelector('button');
-    const label = btn.querySelector('.progress__l').textContent;
-    btn.setAttribute('aria-label', label);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.step = step.id;
+    btn.setAttribute('aria-label', 'Step ' + (i + 1) + ', ' + step.label);
     btn.disabled = !(done && view !== 'saving' && view !== 'thanks');
+    const num = document.createElement('span');
+    num.className = 'progress__n';
+    const digit = document.createElement('span');
+    digit.className = 'progress__num';
+    digit.textContent = String(i + 1);
+    const check = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    check.setAttribute('class', 'progress__check');
+    check.setAttribute('viewBox', '0 0 16 16');
+    check.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', 'M3.5 8.5 6.5 11.5 12.5 4.5');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', '1.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    check.appendChild(path);
+    num.append(digit, check);
+    const label = document.createElement('span');
+    label.className = 'progress__l';
+    label.textContent = step.label;
+    btn.append(num, label);
+    li.appendChild(btn);
+    list.appendChild(li);
   });
-  document.getElementById('progress-machine-label').textContent = view === 'details' ? 'Details' : 'Machine';
-  const machineBtn = document.querySelector('[data-step="machine"]');
-  machineBtn.setAttribute('aria-label', view === 'details' ? 'Details' : 'Machine');
 }
 
 function paintCopy() {
-  const projectLead = document.getElementById('project-lead');
-  if (state.machine) {
-    const noun = { cuplock: 'scaffold', rsp: 'cradle', hoist: 'hoist' }[state.machine];
-    projectLead.textContent = 'The kind of job, then a few questions on the ' + noun + '.';
-  } else {
-    projectLead.textContent = 'The kind of job. Machine questions come after you pick one.';
+  const machine = state.machine;
+  const project = PROJECT_COPY[machine];
+  if (project) {
+    document.getElementById('project-title').textContent = project.title;
+    document.getElementById('project-lead').textContent = project.lead;
+    document.getElementById('hint-new').textContent = project.newHint;
+    document.getElementById('hint-facade').textContent = project.facadeHint;
   }
-  document.getElementById('machine-lead').textContent = state.machine
-    ? 'Continue with this, or pick a different one.'
-    : 'Pick the machine you want quoted.';
-  document.getElementById('details-lead').textContent = DETAIL_LEAD[state.machine] || '';
-}
-
-function prettyDate(iso) {
-  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const parts = iso.split('-');
-  const month = months[Number(parts[1]) - 1];
-  if (!month) return iso;
-  return Number(parts[2]) + ' ' + month + ' ' + parts[0];
+  const floors = FLOOR_COPY[machine];
+  if (floors) {
+    document.getElementById('floors-title').textContent = floors[0];
+    document.getElementById('floors-lead').textContent = floors[1];
+  }
+  const serve = machine === 'hoist';
+  document.getElementById('floors-building').hidden = serve;
+  document.getElementById('floors-serve').hidden = !serve;
+  const durationLead = document.getElementById('duration-lead');
+  if (machine === 'hoist') durationLead.textContent = 'How long you need the hoist.';
+  else durationLead.textContent = 'How long you need the scaffold.';
+  const steps = flow(machine);
+  const index = steps.findIndex(function (step) { return step.id === view; });
+  const kicker = index >= 0 ? 'Step ' + (index + 1) + ' of ' + steps.length : '';
+  document.querySelectorAll('[data-step-kicker]').forEach(function (el) {
+    el.textContent = kicker;
+  });
 }
 
 function buildPayload() {
   const machine = state.machine;
-  const answers = (machine && state.answers[machine]) || {};
+  const answers = answersFor(machine);
   return {
     name: document.getElementById('name').value.trim(),
     phone: normalizePhone(document.getElementById('phone').value),
     email: document.getElementById('email').value.trim(),
-    company: document.getElementById('company').value.trim(),
+    company: '',
     location: state.location,
     projectType: state.projectType,
     machine: MACHINE_LABEL[machine] || '',
-    height: answers.height || '',
+    height: '',
     floors: answers.floors || '',
     duration: answers.duration || '',
-    startDate: document.getElementById('start-date').value,
+    startDate: '',
     machineDetails: machineDetails(machine),
-    message: document.getElementById('message').value.trim(),
+    message: '',
     sourcePage: location.href
   };
 }
@@ -232,13 +282,10 @@ function summaryLines(payload) {
     ['Name', payload.name],
     ['Phone', payload.phone],
     ['Email', payload.email],
-    ['Company', payload.company],
     ['Location', payload.location],
     ['Project', payload.projectType],
     ['Machine', payload.machine],
-    ['Details', payload.machineDetails],
-    ['Start date', prettyDate(payload.startDate)],
-    ['Message', payload.message]
+    ['Details', payload.machineDetails]
   ].filter(function (row) { return row[1]; });
 }
 
@@ -273,12 +320,12 @@ function paint() {
     section.hidden = section.id !== 'view-' + view;
   });
   actions.hidden = view === 'saving' || view === 'thanks';
+  changeBtn.hidden = !inFlow || view === 'saving' || view === 'thanks';
   document.getElementById('wizard').setAttribute('aria-busy', view === 'saving' ? 'true' : 'false');
-  placeDetails();
+  paintCopy();
   syncRadios();
   paintDocket();
   paintProgress();
-  paintCopy();
   continueBtn.disabled = !canContinue();
   continueLabel.textContent = view === 'contact' ? 'Send on WhatsApp' : 'Continue';
   if (view === 'saving' || view === 'thanks') {
@@ -308,7 +355,7 @@ function enter(next) {
   }
   window.scrollTo(0, 0);
   if (next !== 'hero' && section) {
-    const heading = section.querySelector('h1, h2');
+    const heading = section.querySelector('h2');
     if (heading) {
       heading.tabIndex = -1;
       heading.focus();
@@ -333,11 +380,23 @@ function jumpTo(target) {
 
 function onContinue() {
   if (continueBtn.disabled) return;
-  if (view === 'location') navigate('project');
-  else if (view === 'project') navigate('machine');
-  else if (view === 'machine') navigate(detailsComplete(state.machine) ? 'contact' : 'details');
-  else if (view === 'details') navigate('contact');
-  else if (view === 'contact') submitQuote();
+  if (view === 'contact') {
+    submitQuote();
+    return;
+  }
+  const steps = flow(state.machine);
+  const index = steps.findIndex(function (step) { return step.id === view; });
+  if (index >= 0 && steps[index + 1]) navigate(steps[index + 1].id);
+}
+
+function pickMachine(id) {
+  if (state.machine !== id) {
+    state.location = '';
+    state.projectType = '';
+    state.answers = { cuplock: {}, rsp: {}, hoist: {} };
+  }
+  state.machine = id;
+  navigate('location');
 }
 
 function normalizePhone(raw) {
@@ -439,7 +498,7 @@ document.addEventListener('click', function (event) {
   const radio = event.target.closest('[role="radio"]');
   if (!radio) return;
   const group = radio.closest('[role="radiogroup"]');
-  if (!group) return;
+  if (!group || group.closest('[hidden]')) return;
   setGroupValue(group, radio.dataset.value);
   paint();
 });
@@ -474,15 +533,9 @@ document.addEventListener('keydown', function (event) {
   }
 });
 
-document.getElementById('start').addEventListener('click', function () {
-  state.machine = '';
-  navigate('location');
-});
-
 document.querySelectorAll('.machine').forEach(function (card) {
   card.addEventListener('click', function () {
-    state.machine = card.dataset.machine;
-    navigate('location');
+    pickMachine(card.dataset.machine);
   });
   card.addEventListener('pointermove', function (event) {
     if (reduceMotion.matches || !finePointer.matches) return;
@@ -506,17 +559,20 @@ document.querySelectorAll('[data-home]').forEach(function (link) {
   });
 });
 
+changeBtn.addEventListener('click', function () {
+  navigate('hero');
+});
+
 document.getElementById('back').addEventListener('click', function () {
   if (stack.length > 1) history.back();
 });
 
 continueBtn.addEventListener('click', onContinue);
 
-document.querySelectorAll('.progress__list button').forEach(function (btn) {
-  btn.addEventListener('click', function () {
-    if (btn.disabled) return;
-    jumpTo(btn.dataset.step);
-  });
+document.getElementById('progress-list').addEventListener('click', function (event) {
+  const btn = event.target.closest('button');
+  if (!btn || btn.disabled) return;
+  jumpTo(btn.dataset.step);
 });
 
 form.addEventListener('submit', function (event) {
